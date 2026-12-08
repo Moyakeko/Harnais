@@ -144,6 +144,12 @@ Après une mise à jour réussie, rappelle en une phrase les extensions catalogu
 détectée si disponible). Jamais plus qu'un rappel ponctuel, jamais d'installation
 automatique — chaque extension a son propre gating documenté dans `EXTENSIONS.md`.
 
+## 10. Enregistrer le projet
+
+Ajoute le chemin absolu du projet (`pwd`) à `~/.claude/harnais-projects.txt` s'il n'y est pas
+déjà (un chemin par ligne, hors dépôt, créé au besoin) — registre lu par `lessons-harvest`.
+Best-effort : un échec ne change rien au déroulé.
+
 ## Ce que cette skill garantit (hérité d'`apply.js`, ne pas re-décider au cas par cas)
 
 - `SESSION.md` n'est jamais touché s'il existe déjà.

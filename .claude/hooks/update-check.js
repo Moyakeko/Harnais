@@ -6,6 +6,11 @@
  * jamais à jour lui-même (invariant EVOLUTION.md : confirmation humaine explicite
  * avant toute action à large impact).
  *
+ * Réglage utilisateur (V1.19) : `.claude/harnais-config.json` → `{"autoUpdate": "off"|"notify"|"apply"}`.
+ * Défaut "notify" (comportement historique). "off" : aucun appel réseau. "apply" : opt-in
+ * explicite — le message demande à Claude de lancer update-harnais sans re-confirmation
+ * (le consentement durable est le réglage lui-même) ; le hook, lui, n'exécute toujours rien.
+ *
  * Fail-open systématique : absence de .claude/harnais.version (projet non installé,
  * ou dépôt source du socle lui-même — ce dépôt n'a pas ce fichier), erreur réseau,
  * timeout, ou JSON invalide -> silence complet, exit 0. Throttle dans
@@ -85,6 +90,13 @@ async function main() {
       process.exit(0);
     }
 
+    const config = loadJson(path.join(projectDir, ".claude", "harnais-config.json"));
+    const mode = config && ["off", "notify", "apply"].includes(config.autoUpdate) ? config.autoUpdate : "notify";
+    if (mode === "off") {
+      logMetric("hook:update-check", "skip-disabled", "autoUpdate=off");
+      process.exit(0);
+    }
+
     const stateFile = path.join(projectDir, ".claude", "harnais-update-check.json");
     const state = loadJson(stateFile) || {};
     const now = Date.now();
@@ -114,8 +126,12 @@ async function main() {
       process.exit(0);
     }
 
-    const message =
-      `Le socle Harnais installé sur ce projet est en version v${installedVersion} ; ` +
+    const message = mode === "apply"
+      ? `Le socle Harnais est en v${installedVersion}, la dernière version publiée est v${latestVersion}, et ` +
+        `l'utilisateur a activé autoUpdate=apply (.claude/harnais-config.json) : lance la skill update-harnais ` +
+        `maintenant, sans redemander. Arrête-toi et demande si un fichier modifié localement entre en conflit, ` +
+        `ou si quoi que ce soit semble inhabituel dans ce que le script télécharge.`
+      : `Le socle Harnais installé sur ce projet est en version v${installedVersion} ; ` +
       `la dernière version publiée est v${latestVersion}. Signale-le à l'utilisateur en ` +
       `début de conversation et propose de lancer la skill update-harnais — ne lance ` +
       `jamais la mise à jour toi-même sans confirmation explicite.`;

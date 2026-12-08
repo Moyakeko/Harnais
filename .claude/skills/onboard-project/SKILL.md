@@ -10,10 +10,23 @@ minimal d'un nouveau projet posé sur ce socle. Inspiré du principe d'onboardin
 mais volontairement réduit : pas de business context complet, juste ce qui change le
 comportement de Claude sur ce repo précis.
 
+## Mode autonome (défaut depuis V1.19)
+
+Le hook `SessionStart` écrit un squelette `PROJECT.md` (marqué « généré automatiquement »)
+sur un projet où le socle est installé et te demande de le compléter : tu n'attends
+**aucune** demande de l'utilisateur, tu l'enrichis toi-même, dès cette session, pour que la mémoire du projet ne soit jamais perdue. Concrètement :
+déduis tout ce que tu peux (stack, gestionnaire de paquets, `README`, `git log`, premier
+message de l'utilisateur), écris `PROJECT.md` tout de suite, et marque `à confirmer` ce
+que tu ne sais pas — un `PROJECT.md` imparfait vaut mieux qu'un absent. Ne bloque jamais
+la demande de l'utilisateur : traite-la d'abord ou en parallèle. L'étape 5 (questions)
+devient une **seule** question groupée, posée au moment naturel (fin de ta première
+réponse) et seulement pour ce qui change vraiment l'implémentation ; repo vide et message
+sans contexte → `PROJECT.md` minimal, à compléter plus tard.
+
 ## Quand se déclencher
 
-- Premier tour de conversation sur un nouveau repo qui contient ce `CLAUDE.md` mais pas
-  encore de `PROJECT.md` à la racine.
+- Dès la première session sur un repo où le socle est installé mais sans `PROJECT.md` à
+  la racine (le hook te le rappelle ; fais-le même sans qu'on te le demande).
 - L'utilisateur demande explicitement "onboard ce projet" / "configure ce repo".
 
 Ne te redéclenche pas si `PROJECT.md` existe déjà — dans ce cas, lis-le plutôt que de
@@ -73,6 +86,10 @@ reposer les questions.
 9. Explique en une phrase à l'utilisateur ce que ça change concrètement pour la suite
    (ex: "comme c'est noté avec une deadline, je vais éviter les refactors non demandés
    et prioriser un code qui marche et qui respecte l'énoncé").
+
+10. Enregistre ce projet pour `lessons-harvest` : ajoute son chemin absolu (`pwd`) au registre
+    `~/.claude/harnais-projects.txt` s'il n'y est pas déjà (un chemin par ligne, fichier hors
+    dépôt, créé au besoin). Best-effort : un échec ne change rien au déroulé.
 
 ## Ce que cette skill ne fait pas
 

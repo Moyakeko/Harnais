@@ -39,6 +39,25 @@ Formule explicitement (à voix haute pour l'utilisateur, pas juste en interne) :
   X passe", "l'endpoint Y renvoie Z", "l'app se lance sans erreur") — pas un critère vague
   comme "ça devrait marcher".
 
+### Grosse tâche : petites étapes, mini-boucles
+
+Si le travail dépasse quelques fichiers ou plusieurs comportements distincts, ne fais pas
+une grande boucle code → test → review à la fin. Découpe-le en petites étapes, chacune
+avec son propre critère de succès vérifiable, et fais pour chacune une mini-boucle :
+**code → vérifie → corrige si besoin → étape suivante**. Ne passe jamais à l'étape N+1
+tant que la N n'est pas vérifiée (l'erreur détectée tôt coûte une étape, pas toute la
+tâche). Une étape = ce qu'on peut vérifier en une commande ou une observation courte.
+Si une étape se révèle plus grosse que prévu, redécoupe-la. Annonce le découpage à
+l'utilisateur dans le plan ; `SESSION.md` ("En cours / bloqué") note l'étape courante,
+pour qu'une session coupée reprenne à la bonne étape et pas au début.
+
+**Long texte** (rapport, mémoire, documentation) : même méthode. Rédige une section par
+fichier `.md` partiel (plan validé d'abord), relis et corrige chacune isolément, puis
+fusionne. Après la fusion, fais une passe de cohérence dédiée — répétitions, termes
+incohérents, contradictions entre sections, transitions — car c'est le risque propre à
+cette méthode. Les fichiers partiels survivent à une session coupée ; supprime-les
+seulement une fois le document final vérifié (demande avant, règle n°2).
+
 ## 3. Code
 
 Changement chirurgical : ne touche que le code directement lié à la tâche. Respecte le
@@ -51,6 +70,9 @@ vérification de version et la règle anti-swap aveugle de `security-audit` (sec
 choix.
 
 ## 4. Test
+
+Pour une grosse tâche, cette étape se fait à chaque mini-boucle (voir plus haut), pas
+une seule fois à la fin ; la fin ne sert qu'à vérifier l'ensemble.
 
 Ne délègue pas cette étape à une simple relecture visuelle du code. Utilise `/verify`
 pour exercer le changement de bout en bout et observer le comportement réel (exécuter,

@@ -377,6 +377,7 @@ for (const dir of [".claude/hooks", ".claude/skills", ".claude/agents"]) {
 }
 installOwned(path.join(sourceDir, "EVOLUTION.md"), path.join(targetDir, "EVOLUTION.md"), "EVOLUTION.md");
 installOwned(path.join(sourceDir, "EXTENSIONS.md"), path.join(targetDir, "EXTENSIONS.md"), "EXTENSIONS.md");
+installOwned(path.join(sourceDir, "DETAILS.md"), path.join(targetDir, "DETAILS.md"), "DETAILS.md");
 
 // b) Create-only : SESSION.md depuis le template (jamais écrasé — c'est l'état
 // réel d'un projet en cours).
@@ -455,7 +456,7 @@ process.stdout.write(`${banner}\n`);
 process.stdout.write(summary.join("\n") + "\n\n");
 process.stdout.write(
   "Prochaines étapes :\n" +
-    '  1. Ouvre Claude Code dans ce dossier et dis "onboard ce projet".\n' +
+    "  1. Ouvre Claude Code dans ce dossier : l'onboarding se lance tout seul (PROJECT.md).\n" +
     "  2. Smoke test du socle : node .claude/hooks/tests/test-guard.js\n" +
     (preexistingProject
       ? '  3. Projet existant détecté : lance "security-audit" dans Claude Code —\n' +

@@ -67,7 +67,7 @@ et aucun installeur ne peut l'en retirer.
 
 Puis :
 
-1. **Ouvrir Claude Code** dans le dossier et dire « onboard ce projet » : la skill
+1. **Ouvrir Claude Code** dans le dossier : l'onboarding se lance tout seul (le hook le déclenche). La skill
    `onboard-project` crée un `PROJECT.md` court (nature du projet, stack, contraintes,
    cible de déploiement) — c'est là que le socle s'adapte au projet, sans modifier les
    règles non négociables.
@@ -120,12 +120,12 @@ en cours) :
   les fichiers secrets (`.env*`, `*.pem`, clés SSH, états Terraform, `~/.ssh`,
   `~/.aws`…), et `disableBypassPermissionsMode` neutralise le mode
   `--dangerously-skip-permissions`.
-- **18 skills** : `onboard-project`, `dev-cycle`, `security-audit`, `config-audit`,
+- **19 skills** : `lessons-harvest` (récolte les LESSONS.md des projets pour améliorer le socle), `onboard-project`, `dev-cycle`, `security-audit`, `config-audit`,
   `sandbox-pretest`, `deploy-checklist`, `skill-builder`, `session-checkpoint`,
   `checkpoint-pause`, `checkpoint-resume`, `update-harnais`, `find-skills`,
   `harnais-report`, `harnais-stats`, `perplexity-research`, `graphify`, `agent-reach`,
   `bmad-method` — le routage détaillé est dans `CLAUDE.md`.
-- **3 sous-agents** : `code-reviewer` (revue large sans polluer le contexte principal),
+- **4 sous-agents** : `reader` (Haiku, petites tâches de lecture par défaut), `code-reviewer` (revue large sans polluer le contexte principal),
   `debugger` (root-cause d'un bug, idem), `ecc-merge` (fusionne un sous-ensemble ciblé
   d'ECC dans un projet web, jamais automatique).
 - **`LESSONS.md`** (V1.15) — mémoire project-local versionnée avec git, inspirée du
@@ -137,6 +137,21 @@ en cours) :
 - **`EXTENSIONS.md`** (V1.18) — registre des spécialisations optionnelles du socle
   (outil tiers, plugin Claude Code natif, agent dédié), proposées par `onboard-project`/
   `update-harnais` selon la stack détectée, jamais installées automatiquement.
+
+- **V1.19 — contexte, mémoire et mise à jour** :
+  - `CLAUDE.md` allégé (≈15 Ko) ; le détail vit dans `DETAILS.md` (non injecté). Un test
+    (`test-startup-budget.js`) borne l'injection de démarrage ; mesuré en conditions réelles :
+    ≈ +5,3k tokens par rapport à Claude Code seul (voir `SOURCES.md`).
+  - `MAP.md` : carte du dépôt que Claude crée et consulte avant de chercher.
+  - Filet anti-session-coupée : le hook de démarrage note chaque session ; si la précédente n'a
+    pas checkpointé, Claude est invité à interroger son transcript puis à checkpointer.
+  - Onboarding mécanique : sans `PROJECT.md`, le hook écrit un squelette (stack détectée,
+    « à confirmer ») que Claude complète.
+  - `autoUpdate` (`.claude/harnais-config.json` : `off` / `notify` par défaut / `apply`) :
+    contrôle de version quotidien, mise à jour automatique en opt-in explicite.
+  - `lessons-harvest` + registre `~/.claude/harnais-projects.txt` (rempli par `onboard-project`
+    et `update-harnais`) : récolte les `LESSONS.md` de tes projets pour améliorer le socle.
+  - `dev-cycle` : grosses tâches en petites étapes vérifiées ; longs textes en sections.
 
 ## Notice d'utilisation au quotidien
 
@@ -207,5 +222,5 @@ existe encore). Le retour arrière sur le code passe par git (un commit par évo
 Toute modification du socle lui-même (nouvelle skill, durcissement, dérivation d'une
 variante plus légère) passe par la skill `skill-builder` et doit respecter les
 invariants de `EVOLUTION.md` — y compris tenir cette notice à jour (`README.md`) quand
-un changement touche à l'usage visible du socle. Le périmètre actuel (18 skills, 3
+un changement touche à l'usage visible du socle. Le périmètre actuel (19 skills, 4
 agents, 10 hooks) est un choix délibéré : on n'ajoute que si le besoin est démontré.

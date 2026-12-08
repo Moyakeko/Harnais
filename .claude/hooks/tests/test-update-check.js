@@ -131,6 +131,29 @@ for (const raw of [undefined, "", "{}", "pas du json"]) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+// --- autoUpdate (V1.19)
+{
+  const env = (dir) => ({ CLAUDE_PROJECT_DIR: dir, HARNAIS_UPDATE_CHECK_MOCK_TAGS: "v9.9" });
+  const mk = (cfg) => {
+    const dir = mkProject();
+    writeHarnaisVersion(dir, "1.0");
+    if (cfg !== undefined) fs.writeFileSync(path.join(dir, ".claude", "harnais-config.json"), cfg);
+    return dir;
+  };
+  const off = mk('{"autoUpdate":"off"}');
+  const rOff = run({ session_id: "o" }, env(off));
+  check("autoUpdate=off => silence", !rOff.stdout.includes("additionalContext"));
+  check("autoUpdate=off => aucun appel (pas d'état écrit)", readState(off) === null);
+  const apply = mk('{"autoUpdate":"apply"}');
+  const rApply = run({ session_id: "a" }, env(apply));
+  check("autoUpdate=apply => demande de lancer update-harnais sans redemander", rApply.stdout.includes("sans redemander"));
+  const bad = mk("pas du json");
+  check("config invalide => retombe sur notify", run({ session_id: "b" }, env(bad)).stdout.includes("ne lance"));
+  const weird = mk('{"autoUpdate":"yolo"}');
+  check("valeur inconnue => retombe sur notify", run({ session_id: "w" }, env(weird)).stdout.includes("ne lance"));
+  for (const d of [off, apply, bad, weird]) fs.rmSync(d, { recursive: true, force: true });
+}
+
 console.log(`${pass}/${pass + fails.length} tests OK`);
 if (fails.length) {
   console.log(fails.join("\n"));
