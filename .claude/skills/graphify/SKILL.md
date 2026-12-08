@@ -15,6 +15,8 @@ connaissances (code, docs, schémas SQL, PDFs, images) à partir d'un repo, inte
 ensuite pour explorer une architecture inconnue ou volumineuse. Optionnelle — jamais un
 prérequis bloquant, même patron que `perplexity-research`.
 
+Cataloguée dans `EXTENSIONS.md` aux côtés des autres extensions optionnelles du socle.
+
 ## Quand se déclencher / ne pas se déclencher
 
 - Se déclenche : onboarding sur un gros repo inconnu, besoin de tracer des chemins

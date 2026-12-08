@@ -116,23 +116,27 @@ en cours) :
     (TaskStop) les agents en arrière-plan encore actifs — sinon invisibles à ce hook.
   - `credit-watchdog.js` — sauvegarde l'état à la coupure de crédits et prépare la
     reprise à l'heure de réinitialisation (avec `resume-after-reset.js`).
-- **39 règles `permissions.deny`** (`.claude/settings.json`) : Claude ne peut pas lire
+- **40 règles `permissions.deny`** (`.claude/settings.json`) : Claude ne peut pas lire
   les fichiers secrets (`.env*`, `*.pem`, clés SSH, états Terraform, `~/.ssh`,
   `~/.aws`…), et `disableBypassPermissionsMode` neutralise le mode
   `--dangerously-skip-permissions`.
-- **16 skills** : `onboard-project`, `dev-cycle`, `security-audit`, `config-audit`,
+- **18 skills** : `onboard-project`, `dev-cycle`, `security-audit`, `config-audit`,
   `sandbox-pretest`, `deploy-checklist`, `skill-builder`, `session-checkpoint`,
   `checkpoint-pause`, `checkpoint-resume`, `update-harnais`, `find-skills`,
-  `harnais-report`, `harnais-stats`, `perplexity-research`, `graphify` — le routage
-  détaillé est dans `CLAUDE.md`.
-- **2 sous-agents** : `code-reviewer` (revue large sans polluer le contexte principal),
-  `debugger` (root-cause d'un bug, idem).
+  `harnais-report`, `harnais-stats`, `perplexity-research`, `graphify`, `agent-reach`,
+  `bmad-method` — le routage détaillé est dans `CLAUDE.md`.
+- **3 sous-agents** : `code-reviewer` (revue large sans polluer le contexte principal),
+  `debugger` (root-cause d'un bug, idem), `ecc-merge` (fusionne un sous-ensemble ciblé
+  d'ECC dans un projet web, jamais automatique).
 - **`LESSONS.md`** (V1.15) — mémoire project-local versionnée avec git, inspirée du
   "Memory Vault" d'ECC mais volontairement simple (pas de score de confiance, pas
   d'auto-génération de skill) : des leçons non-évidentes accumulées au fil du projet,
   maintenues par `session-checkpoint`. Différente de `.claude/session-log.md` (hors git)
   et de la mémoire native de Claude Code (globale au compte, pas versionnée avec le
   projet).
+- **`EXTENSIONS.md`** (V1.18) — registre des spécialisations optionnelles du socle
+  (outil tiers, plugin Claude Code natif, agent dédié), proposées par `onboard-project`/
+  `update-harnais` selon la stack détectée, jamais installées automatiquement.
 
 ## Notice d'utilisation au quotidien
 
@@ -203,5 +207,5 @@ existe encore). Le retour arrière sur le code passe par git (un commit par évo
 Toute modification du socle lui-même (nouvelle skill, durcissement, dérivation d'une
 variante plus légère) passe par la skill `skill-builder` et doit respecter les
 invariants de `EVOLUTION.md` — y compris tenir cette notice à jour (`README.md`) quand
-un changement touche à l'usage visible du socle. Le périmètre actuel (16 skills, 2
+un changement touche à l'usage visible du socle. Le périmètre actuel (18 skills, 3
 agents, 10 hooks) est un choix délibéré : on n'ajoute que si le besoin est démontré.

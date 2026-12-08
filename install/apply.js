@@ -366,7 +366,7 @@ if (path.resolve(sourceDir) === path.resolve(targetDir))
 // auditer ça lui-même, mais il doit le dire.
 const preexistingProject = fs.readdirSync(targetDir).some((n) => n !== ".git");
 
-// a) Socle-owned : hooks (tests inclus), skills, agents, EVOLUTION.md.
+// a) Socle-owned : hooks (tests inclus), skills, agents, EVOLUTION.md, EXTENSIONS.md.
 for (const dir of [".claude/hooks", ".claude/skills", ".claude/agents"]) {
   const abs = path.join(sourceDir, dir);
   if (!fs.existsSync(abs)) continue;
@@ -376,6 +376,7 @@ for (const dir of [".claude/hooks", ".claude/skills", ".claude/agents"]) {
   }
 }
 installOwned(path.join(sourceDir, "EVOLUTION.md"), path.join(targetDir, "EVOLUTION.md"), "EVOLUTION.md");
+installOwned(path.join(sourceDir, "EXTENSIONS.md"), path.join(targetDir, "EXTENSIONS.md"), "EXTENSIONS.md");
 
 // b) Create-only : SESSION.md depuis le template (jamais écrasé — c'est l'état
 // réel d'un projet en cours).

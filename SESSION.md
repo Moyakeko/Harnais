@@ -9,67 +9,71 @@
 
 ## Niveau / statut actuel
 
-**V1.15 commitée (`25dd535`), taguée (`v1.15`) et poussée** — trois chantiers inspirés
-d'ECC (github.com/affaan-m/ecc), périmètre scopé explicitement avec l'utilisateur :
-1. **`LESSONS.md`** : mémoire persistante project-local versionnée avec git.
-2. **`config-audit`** : nouvelle skill, version réduite d'AgentShield (audit de
-   `.claude/` lui-même, jamais bloquant).
-3. **Détection du gestionnaire de paquets** (dont `uv`) dans `onboard-project`.
+**V1.18 faite localement, pas encore commitée/poussée (V1.17 non plus).** L'utilisateur
+a reformulé en cours de session l'objectif réel : rendre **le socle lui-même pluggable**,
+pas juste ajouter des outils isolés. Nouveau registre `EXTENSIONS.md` (racine, possédé
+par le socle comme `EVOLUTION.md`) catalogue les spécialisations optionnelles ; `herdr`/
+`graphify`/`agent-reach` y sont désormais référencés, et deux nouvelles entrées
+rejoignent le registre : l'agent `ecc-merge` (fusion ciblée ou intégrale d'ECC pour
+projets web) et la skill `bmad-method` (vrai framework BMAD-METHOD, plugin Claude Code
+natif ou CLI).
 
-(Historique V1.12→V1.14 : voir `.claude/session-log.md` et `SOURCES.md`.)
+(Historique V1.12→V1.17 : voir `.claude/session-log.md` et `SOURCES.md`.)
 
 ## Fait
 
-- **`LESSONS.md`** : nouveau fichier (racine + `templates/`) — mémoire persistante
-  project-local versionnée avec git, inspirée du Memory Vault d'ECC mais sans score de
-  confiance ni auto-génération de skill. `session-checkpoint` la maintient,
-  systématiquement en fin de session, uniquement si une leçon non-évidente a émergé.
-  Choix explicite de ne pas ajouter de hook `Stop` dédié (jugement sémantique, pas
-  déterministe) — automatisation côté skill/règle CLAUDE.md. Détail complet dans
-  `SOURCES.md` § "V1.15".
-- **`config-audit`** (nouvelle skill) : version réduite d'AgentShield (ECC) — audite
-  `.claude/` lui-même (settings.json, hooks, MCP, surface d'injection de prompt), jamais
-  bloquant, complémentaire à `security-audit` (code/dépendances) sans le dupliquer.
-  Dry-run sur ce repo lui-même : a révélé puis corrigé un faux positif potentiel (hooks
-  invoqués indirectement comme `resume-after-reset.js`, et `.claude/hooks/lib/*.js`
-  signalés à tort comme orphelins par un check naïf).
-- **Détection du gestionnaire de paquets** dans `onboard-project` (dont `uv` pour
-  Python) : petit ajout à l'étape de détection de stack existante.
-- Compte skills : 15 → 16 (`config-audit`). `CLAUDE.md`, `README.md`, `SOURCES.md`,
-  `VERSION` mis à jour en cohérence.
-- **Vérifié** : les 6 suites de tests hooks existantes inchangées (138/61/32/30/21/129
-  OK — aucun hook touché) ; `install/apply.js` testé sur dossier scratch vierge
-  (`LESSONS.md` créé) + double exécution (idempotent) + dossier avec `LESSONS.md`
-  préexistant (jamais écrasé).
+- **`EXTENSIONS.md`** (nouveau, racine) : registre central — extension, mécanisme
+  (plugin natif Claude Code vs skill/agent *gated*), où c'est documenté, ce qui la
+  déclenche, son gating, son statut. 5 entrées : `graphify`, `agent-reach`,
+  `bmad-method`, `ecc-merge`, `herdr`. Propagé par `update-harnais` : une ligne ajoutée
+  dans `install/apply.js` juste après celle d'`EVOLUTION.md`.
+- **`.claude/agents/ecc-merge.md`** (nouveau, 3e agent du socle) : fusionne un
+  sous-ensemble ciblé d'ECC (affaan-m/ecc) par défaut, ou son intégralité seulement avec
+  une confirmation explicite **supplémentaire** qui rappelle la réserve déjà documentée
+  en V1.15 (mémoire à score de confiance, AgentShield continu) — révision assumée et
+  explicite de la portée de cette décision, pas une réécriture silencieuse. Seul agent
+  du socle avec `Write`/`Edit` (les deux autres sont lecture seule).
+- **`.claude/skills/bmad-method/SKILL.md`** (nouvelle, 18e skill) : installe le vrai
+  framework BMAD-METHOD (bmad-code-org/BMAD-METHOD) — stable (`npx bmad-method install`)
+  ou plugin Claude Code natif (`/plugin marketplace add bmad-code-org/bmad-plugins`,
+  V7 preview). Distincte de la terminologie légère "Stories BMAD" déjà existante, qui ne
+  change pas.
+- **`onboard-project`** (nouvelle étape 4) et **`update-harnais`** (nouvelle étape 9) :
+  proposent les extensions pertinentes du catalogue selon la stack/le besoin détecté —
+  jamais un nouveau hook `SessionStart` (choix explicite de l'utilisateur).
+- **`CLAUDE.md`** : nouvelle section "Extensions du socle (pluggable)" (remplace le
+  paragraphe `herdr` autonome de V1.17), principe orchestrateur/agents embauchés
+  formalisé en intro de "Sous-agents", décomptes 18 skills/3 agents.
+- **`SOURCES.md`** : nouvelle entrée V1.18, qui référence et étend — sans l'effacer — la
+  décision V1.15 sur ECC.
+- **Vérifié** : `node .claude/hooks/tests/test-guard.js` → 138/138 (aucun hook touché).
+  `install/apply.js` testé end-to-end sur dossier scratch : création d'`EXTENSIONS.md`,
+  double exécution idempotente, puis modification locale + nouvelle exécution → diff
+  affiché + `.harnais-bak` créé + remplacé (même comportement qu'`EVOLUTION.md`).
 
 ## En cours / bloqué
 
-Rien de bloquant.
+Rien de bloquant. **Pas encore commité/poussé** (V1.17 et V1.18 toutes les deux en
+attente) — demander confirmation avant (feedback mémoire : "commit" veut dire push + tag
+si bump de VERSION, jamais un commit local seul).
 
 ## Prochaines étapes
 
-1. Sur les projets réellement bloqués dans la boucle `update-harnais` (dont celui à
-   l'origine du rapport) : relancer `update-harnais` maintenant que `v1.14` est publiée
-   avec le fix — devrait enfin faire progresser `.claude/harnais.version` au-delà de
-   v1.12. Pas encore vérifié sur un vrai projet utilisateur (seulement en bac à sable +
-   `install.sh` réel contre GitHub).
-2. Test manuel réel de bout en bout du mécanisme agents/arrêt dur crédits (nécessite un
-   vrai franchissement de seuil crédits avec des agents en vol) — non réalisable en
-   session normale, seule la batterie automatisée (129/129) l'a vérifié jusqu'ici.
-3. Une fois `MONITORING.csv` en place sur un projet, la skill `harnais-stats` peut être
-   utilisée en mode automatique dès qu'un incident se présente — pas d'action à
-   planifier, ça se déclenche seul en contexte.
-4. Test manuel réel de la skill `graphify` le jour où le besoin se présente.
-5. Test manuel du fix de staleness du watchdog (V1.11) en conditions quasi réelles —
-   toujours pas fait.
-6. Futur skill "checkpoint" (retour arrière inter-sessions) : cadrage dans
+1. Commit + tag (probablement directement `v1.18`, englobant V1.17 non encore taguée) +
+   push, sur confirmation explicite de l'utilisateur.
+2. Test manuel réel de `ecc-merge` et `bmad-method` le jour où un vrai projet web se
+   présente — pas encore fait, seule la structure a été vérifiée par relecture (ce
+   dépôt n'est pas lui-même un projet web).
+3. Test manuel réel de `agent-reach` (V1.17, toujours pas fait).
+4. Sur les projets réellement bloqués dans la boucle `update-harnais` : relancer
+   `update-harnais` maintenant que `v1.14`+ est publiée avec le fix.
+5. Test manuel réel de bout en bout du mécanisme agents/arrêt dur crédits — non
+   réalisable en session normale, seule la batterie automatisée l'a vérifié jusqu'ici.
+6. Test manuel réel de la skill `graphify` le jour où le besoin se présente.
+7. Test manuel du fix de staleness du watchdog (V1.11) en conditions quasi réelles.
+8. Futur skill "checkpoint" (retour arrière inter-sessions) : cadrage dans
    `EVOLUTION.md`, à construire via `skill-builder` quand le besoin se présente.
-7. Optimisation des tokens : chantier volontairement reporté par l'utilisateur.
-8. `LESSONS.md`/`config-audit` pas encore observés en usage réel sur une session de
-   longueur normale (mémoire opérée uniquement par le jugement de Claude dans
-   `session-checkpoint`, jamais testée "en vol").
-9. Repo tiers d'économie de tokens évoqué par l'utilisateur pendant la discussion V1.15 :
-   nom non retrouvé sur le moment, à reprendre si l'utilisateur s'en souvient.
+9. Optimisation des tokens : chantier volontairement reporté par l'utilisateur.
 
 ## Problèmes rencontrés / limites connues
 
@@ -103,6 +107,31 @@ Rien de bloquant.
   (découvert en corrigeant le hang `install.ps1`).
 
 ## Dernier checkpoint
+
+2026-10-14 — **V1.18 faite localement, pas commitée.** Reformulation de l'utilisateur en
+cours de session (après V1.17) : le vrai but est un socle pluggable/évolutif, pas 3
+ajouts isolés. Nouveau registre `EXTENSIONS.md` (racine, possédé par le socle comme
+`EVOLUTION.md`, propagé par `install/apply.js`) référence désormais `graphify`/
+`agent-reach`/`herdr` et deux nouvelles entrées : agent `ecc-merge` (fusion ciblée/
+intégrale d'ECC pour projets web, gated) et skill `bmad-method` (vrai framework
+BMAD-METHOD, plugin natif ou CLI). `onboard-project`/`update-harnais` proposent les
+extensions pertinentes (pas de nouveau hook). `SOURCES.md` documente une révision
+explicite — pas silencieuse — de la portée de la décision V1.15 sur ECC. Tests guard
+138/138, `apply.js` vérifié end-to-end sur dossier scratch (création, idempotence,
+diff+backup). Détail complet dans `SOURCES.md` § "Décisions propres — V1.18". Session :
+5d06ad34-4512-42e2-8008-33cbf114f2a5.
+
+2026-10-14 — **V1.17 faite localement, pas commitée.** Trois outils tiers demandés par
+l'utilisateur (herdr, agent-reach, ponytail), traités chacun selon sa nature après
+AskUserQuestion de clarification : skill `agent-reach` gated (comme `graphify`,
+`permissions.deny` +1 pour ses credentials `~/.agent-reach/`), note `ponytail` +
+nouvelle puce règle 5 (pas de skill dédiée, redondance assumée avec `/code-review`/
+`security-audit`/`LESSONS.md`), `herdr` 0.9.4 installé réellement sur la machine
+(`install.ps1` téléchargé puis exécuté directement, jamais pipé, lu avant exécution) +
+documenté en note. `CLAUDE.md`/`README.md`/`SOURCES.md`/`VERSION`/`settings.json` mis à
+jour (17 skills, 40 règles deny). Tests guard 138/138 OK. Détail complet dans
+`SOURCES.md` § "Décisions propres — V1.17". Session :
+5d06ad34-4512-42e2-8008-33cbf114f2a5.
 
 2026-10-02 — **V1.15 commitée (`25dd535`), taguée (`v1.15`) et poussée** : trois
 chantiers inspirés d'ECC scopés explicitement avec l'utilisateur (après recherche

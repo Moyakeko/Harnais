@@ -684,3 +684,87 @@ l'infrastructure de recommandation vient d'être posée, la mesure réelle est l
 **Écarté** : automatiser l'installation de `graphify` ou l'activation de `caveman` —
 les deux restent des décisions humaines explicites, jamais déclenchées par un hook ou une
 skill elle-même (invariant `EVOLUTION.md`). Compte hooks : 9 → 10 (`graphify-check.js`).
+
+## Décisions propres — V1.17 (agent-reach gated, note ponytail/règle 5, herdr environnement)
+
+**Contexte** : l'utilisateur demande d'améliorer le socle avec trois outils tiers
+repérés sur GitHub (herdr, agent-reach, ponytail) — trois natures différentes
+(infrastructure terminal, capability layer avec credentials, plugin de philosophie de
+code), donc trois traitements différents plutôt qu'un patron unique.
+
+**Retenu — `agent-reach` en skill gated** : même patron que `graphify` (routage vers
+`security-audit` + `sandbox-pretest`, jamais de réinvention), avec deux garde-fous
+propres à cet outil : (1) son installation officielle fait récupérer par l'agent une
+doc d'instructions hébergée sur GitHub — traité comme du contenu non fiable à lire
+avant exécution, jamais suivi aveuglément ; (2) ses credentials multi-plateformes
+vivent hors repo (`~/.agent-reach/config.yaml`) — ajout à `permissions.deny` en défense
+en profondeur, et avertissement explicite sur le risque de bannissement de compte
+(cookie scraping) repris des mainteneurs eux-mêmes. Pas de hook `SessionStart` de
+recommandation proactive (contrairement à `graphify-check.js`) : non demandé, périmètre
+limité à la skill.
+
+**Retenu — `ponytail` en note + enrichissement règle 5** : son `/ponytail-review` /
+`/ponytail-audit` / `/ponytail-debt` recoupent déjà `/code-review`, `security-audit` et
+`LESSONS.md` — une skill dédiée dupliquerait une logique existante. L'esprit de son
+"escalier de décision" avant d'écrire du code est en revanche directement utile et
+rejoint déjà la règle n°5 (principes Karpathy) : reformulé dans une nouvelle puce, pas
+copié verbatim, sans installer le plugin lui-même.
+
+**Retenu — `herdr` en note documentaire + installation manuelle** : infrastructure
+terminal, hors du périmètre hooks/skills/agents du socle. Sur demande explicite de
+l'utilisateur, installation réelle sur sa machine via le script officiel
+`https://herdr.dev/install.ps1`, téléchargé puis exécuté en deux étapes séparées
+(jamais pipé) — même règle que l'installeur du socle lui-même.
+
+**Écarté** : installation automatique de l'un des trois outils par un hook ou une
+skill — reste une décision humaine explicite dans chaque cas (invariant `EVOLUTION.md`).
+Pas de skill dédiée pour `ponytail` (redondance assumée plutôt que doublon). Compte
+skills : 16 → 17 (`agent-reach`). Compte `permissions.deny` : 39 → 40.
+
+## Décisions propres — V1.18 (socle pluggable : EXTENSIONS.md, agent ecc-merge, skill bmad-method)
+
+**Contexte** : reformulation explicite de l'utilisateur en cours de session — le but
+réel n'est pas d'ajouter ECC/BMAD/herdr comme trois cas isolés, mais de rendre **le
+socle lui-même** pluggable et évolutif, avec de futures extensions ajoutées selon un
+patron reconnaissable plutôt qu'au cas par cas.
+
+**Retenu — registre unique `EXTENSIONS.md`** : fichier possédé par le socle (propagé
+par `update-harnais`, même mécanisme que `EVOLUTION.md` dans `install/apply.js`), qui
+catalogue les spécialisations optionnelles indépendamment de leur mécanisme
+d'installation. Deux mécanismes coexistent volontairement plutôt qu'un seul imposé :
+le vrai système de plugin natif de Claude Code (marketplace) quand l'outil tiers en
+propose déjà un (cas de BMAD-METHOD) ; la convention déjà établie par `graphify`/
+`agent-reach` (skill ou agent *gated*, routé vers `security-audit`+`sandbox-pretest`)
+quand il ne s'agit que d'un repo/CLI tiers sans plugin natif (ECC, `agent-reach`,
+`graphify`). `graphify` et `agent-reach` ont été rétrofités dans ce registre (une ligne
+chacun + un pointeur dans leur `SKILL.md`) sans toucher à leur logique interne.
+
+**Retenu — `ecc-merge` en agent dédié, pas une skill** : demande explicite de
+l'utilisateur, cohérente avec le principe qu'il a formulé — la session principale reste
+toujours l'orchestrateur, chaque agent est un travailleur scopé qu'elle embauche pour
+une tâche précise. Recherche (WebFetch sur affaan-m/ecc) confirme qu'ECC supporte déjà
+l'installation par sous-ensemble (`install.sh --skills X,Y`, `--profile minimal
+--with capability:...`, "each component is fully independent") — le sous-ensemble ciblé
+sur la stack détectée est la valeur par défaut recommandée. L'intégralité reste
+possible mais seulement avec une confirmation explicite **supplémentaire** qui rappelle
+la réserve de fond déjà documentée en V1.15 (mémoire à score de confiance, AgentShield
+continu — "un système à moitié construit donne une fausse confiance") : **révision
+explicite de la portée de la décision V1.15, pas une réécriture silencieuse** — la
+réserve elle-même n'est pas retirée, seulement un chemin d'opt-in conscient est ajouté
+par-dessus.
+
+**Retenu — `bmad-method` en skill gated, distincte des "Stories BMAD" existantes** :
+la terminologie légère déjà présente dans `onboard-project`/`dev-cycle` ne change pas.
+Recherche (WebFetch sur bmad-code-org/BMAD-METHOD) confirme un vrai plugin Claude Code
+natif disponible (`/plugin marketplace add bmad-code-org/bmad-plugins`, V7 preview) en
+plus du chemin stable (`npx bmad-method install`) — les deux documentés, stable
+recommandé par défaut.
+
+**Écarté** : pas de nouveau hook `SessionStart` pour proposer les extensions (choix
+explicite de l'utilisateur de rester sur `onboard-project` + `update-harnais`) ; pas de
+refonte du patron "socle dérivé" déjà documenté dans `EVOLUTION.md` dans cette même
+évolution (périmètre gardé chirurgical, une seule évolution à la fois) ; `herdr` ne
+gagne aucun mécanisme de fusion `.claude/` — il reste une note dans `CLAUDE.md`, pas une
+entrée installable depuis une skill/agent, puisqu'il ne fusionne rien dans un projet
+(runtime machine, pas un composant `.claude/`). Compte skills : 17 → 18 (`bmad-method`).
+Compte agents : 2 → 3 (`ecc-merge`).

@@ -52,6 +52,11 @@ permission actif.
      `security-audit` pour la vérification à faire avant.
    - N'ajoute rien au-delà de ce qui est demandé : pas d'abstraction, de feature ou de
      gestion d'erreur spéculative pour un cas qui ne peut pas se produire.
+   - Avant d'écrire du code, vérifie dans l'ordre : la fonctionnalité est-elle vraiment
+     nécessaire, existe-t-elle déjà dans le projet, est-elle déjà fournie nativement par
+     le langage/framework ou par une dépendance déjà installée, ou tient-elle en une
+     ligne — n'implémente une solution complète qu'en dernier recours (même réflexe que
+     le plugin tiers `ponytail`, jamais installé par ce socle — voir la note ci-dessous).
    - Change chirurgicalement : ne touche que le code directement lié à la tâche, respecte
      le style existant, ne "nettoie" pas au passage sans qu'on te le demande.
    - Transforme toute tâche vague en critères de succès vérifiables avant de coder.
@@ -86,6 +91,8 @@ permission actif.
 | `harnais-stats` | Alimente `MONITORING.csv` (journal daté, comparable entre projets) — automatiquement (annonce puis écriture directe) quand Claude remarque un incident/problème en cours de travail, ou en dialogue avec accord explicite avant d'écrire sur demande ouverte ("stats du projet"). |
 | `perplexity-research` | Recherche approfondie/sourcée optionnelle (MCP Perplexity) — complément de `WebSearch` natif, jamais un prérequis, jamais de clé en clair. |
 | `graphify` | Cartographier l'architecture d'un gros repo inconnu via un graphe de connaissances (outil tiers Graphify-Labs, CLI `graphify`/PyPI `graphifyy`) — optionnelle, passe par `security-audit` + `sandbox-pretest` avant toute première installation (plusieurs dépôts tiers portent ce même nom). |
+| `agent-reach` | Accès brut à une plateforme précise (Twitter/Reddit/YouTube/GitHub/etc. sans API officielle) quand c'est explicitement demandé — optionnelle, passe par `security-audit` + `sandbox-pretest` avant toute première installation, jamais de credential en clair (voir `permissions.deny`). |
+| `bmad-method` | Installer le vrai framework agile BMAD-METHOD (personas PM/Architecte/Dev/QA) quand le découpage léger "Stories BMAD" ne suffit plus — optionnelle, passe par `security-audit` + `sandbox-pretest` avant toute première installation. |
 
 Skills globales déjà disponibles dans le harnais Claude Code (ne pas dupliquer) :
 `/verify` (vérification end-to-end d'un changement), `/code-review` (revue du diff
@@ -102,12 +109,41 @@ mesuré via `/caveman-stats` et suivi dans `MONITORING.csv` (voir `harnais-stats
 section "suivi de la dépense de token") d'une mise à jour à l'autre, pas une
 affirmation en l'air (règle n°3).
 
+De la même façon, si le plugin global `ponytail` (promouvant un réflexe de minimalisme
+de code, cf. la puce ajoutée à la règle n°5 ci-dessus) est disponible dans
+l'environnement, il est pertinent en complément — jamais un prérequis, jamais installé
+par ce socle. Vigilance sur le recouvrement : ses commandes `/ponytail-review`,
+`/ponytail-audit` et `/ponytail-debt` recoupent respectivement `/code-review`,
+`security-audit` et `LESSONS.md` — n'utilise pas les deux en parallèle sur le même
+périmètre, choisis l'un ou l'autre selon ce qui est déjà en place sur le projet.
+
+## Extensions du socle (pluggable)
+
+Le socle est pensé pour être pluggable : les spécialisations optionnelles (outil tiers,
+plugin Claude Code natif, agent dédié) sont cataloguées dans `EXTENSIONS.md` plutôt que
+documentées au cas par cas ici — un seul registre, jamais deux sources de vérité. Même
+invariant que `graphify`/`agent-reach` : jamais installées automatiquement par une skill
+ou un hook, toujours sur demande explicite et *gated* (`security-audit` +
+`sandbox-pretest`, ou un gating équivalent documenté par l'extension elle-même).
+`onboard-project` et `update-harnais` proposent ce qui est pertinent selon la stack/le
+besoin détecté — jamais plus qu'une mention ponctuelle, jamais insistant si déclinée.
+
+C'est là, par exemple, qu'est cataloguée l'installation du binaire `herdr`
+(runtime/multiplexeur de terminal pour agents de code) — infrastructure hors périmètre
+skill/hook de ce socle, contrairement à `bmad-method`/`ecc-merge` qui, eux, fusionnent
+réellement du contenu dans `.claude/` d'un projet.
+
 ## Sous-agents
+
+Principe directeur : la session principale reste toujours l'orchestrateur ; chaque agent
+ci-dessous est un travailleur scopé qu'elle embauche pour une tâche précise — jamais un
+pair autonome qui déciderait seul.
 
 | Agent | Rôle |
 |---|---|
 | `code-reviewer` | Revue d'un module/périmètre large (pas juste le diff courant) sans polluer le contexte principal. |
 | `debugger` | Root-cause un bug (reproduire, isoler, diagnostiquer) sans remplir le contexte principal de bruit d'investigation. |
+| `ecc-merge` | Fusionne un sous-ensemble ciblé (ou, avec confirmation explicite supplémentaire, l'intégralité) des composants ECC pertinents pour un projet web dans `.claude/` du projet — jamais automatique, passe par `security-audit` + `sandbox-pretest`. |
 
 ## Ce qui est contre-intuitif ici
 
@@ -121,7 +157,8 @@ affirmation en l'air (règle n°3).
 - `permissions.deny` dans `.claude/settings.json` empêche Claude de **lire** les fichiers
   secrets du projet (`.env`, `.env.local`, `.env.*.local`, `.env.development`,
   `.env.production`, `.env.test`, `.env.staging`, `*.pem`, `*.key`, `secrets/`, états
-  Terraform, clés SSH…) et du home (`~/.ssh`, `~/.aws`, `~/.config/gh`…) — cette règle
+  Terraform, clés SSH…) et du home (`~/.ssh`, `~/.aws`, `~/.config/gh`, `~/.agent-reach`
+  (V1.17, credentials multi-plateformes de la skill `agent-reach`)…) — cette règle
   passe avant toute autorisation accordée ailleurs. Le hook étend le même blocage aux
   lectures via shell (`cat .env`), à l'exfiltration réseau et à `git add`. Depuis V1.10,
   la règle `.env` est une liste énumérée des vraies variantes sensibles, pas un wildcard
@@ -238,15 +275,22 @@ affirmation en l'air (règle n°3).
 
 Pas de système de mémoire/apprentissage continu à score de confiance façon ECC
 ("instincts", auto-génération de skills), pas de couche sécurité multi-agents continue
-façon AgentShield, pas de règles par langage séparées, pas de support multi-harnais. Une
-version réduite de deux de ces idées a été ajoutée en V1.15 sur demande explicite de
-l'utilisateur — `LESSONS.md` (mémoire project-local simple, sans scoring) et
-`config-audit` (audit ponctuel de configuration, sans scan continu) — voir `SOURCES.md`
-pour le détail du périmètre retenu/écarté. Le socle reste à 16 skills (11→15 en V1.12 :
-`graphify`, `harnais-stats`, `checkpoint-pause`, `checkpoint-resume` ; 15→16 en V1.15 :
-`config-audit` ; toutes ajoutées sur demande explicite de l'utilisateur via
-`skill-builder`, pas une dérive automatique) + 2 agents + 10 hooks (+ 1 statusline,
-`update-check.js` ajouté en V1.12, `graphify-check.js` ajouté en V1.16) par choix
+façon AgentShield, pas de règles par langage séparées, pas de support multi-harnais
+**par défaut**. Une version réduite de deux de ces idées a été ajoutée en V1.15 sur
+demande explicite de l'utilisateur — `LESSONS.md` (mémoire project-local simple, sans
+scoring) et `config-audit` (audit ponctuel de configuration, sans scan continu) ; un
+sous-ensemble ciblé d'ECC (ou, avec confirmation explicite supplémentaire, l'intégralité
+— mémoire à score de confiance et AgentShield continu inclus) reste disponible à la
+demande pour un projet web via l'agent `ecc-merge` (V1.18, voir `EXTENSIONS.md`) —
+jamais par défaut, jamais automatique, la réserve de fond reste intacte. Voir
+`SOURCES.md` pour le détail du périmètre retenu/écarté à chaque étape. Le socle reste à
+18 skills (11→15 en V1.12 : `graphify`, `harnais-stats`, `checkpoint-pause`,
+`checkpoint-resume` ; 15→16 en V1.15 : `config-audit` ; 16→17 en V1.17 : `agent-reach` ;
+17→18 en V1.18 : `bmad-method` ; toutes ajoutées sur demande explicite de l'utilisateur
+via `skill-builder`, pas une dérive automatique) + 3 agents (`code-reviewer`, `debugger`,
+`ecc-merge` depuis V1.18) + 10 hooks (+ 1 statusline, `update-check.js` ajouté en V1.12,
+`graphify-check.js` ajouté en V1.16) + `EXTENSIONS.md` (V1.18, registre des
+spécialisations pluggables, possédé par le socle comme `EVOLUTION.md`) par choix
 délibéré — à faire évoluer via
 `skill-builder` si le besoin s'en fait sentir, pas par défaut. Pour toute évolution du
 socle lui-même (scripts d'auto-amélioration, adaptation à un autre modèle, durcissement

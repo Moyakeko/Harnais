@@ -137,6 +137,13 @@ prenne effet.
 Après redémarrage : `node .claude/hooks/tests/test-guard.js` (doit passer), et les
 autres batteries présentes dans `.claude/hooks/tests/` si le projet en a accumulé.
 
+## 9. Proposer les extensions pertinentes
+
+Après une mise à jour réussie, rappelle en une phrase les extensions cataloguées dans
+`EXTENSIONS.md` qui pourraient s'appliquer à ce projet (relis `PROJECT.md`/la stack
+détectée si disponible). Jamais plus qu'un rappel ponctuel, jamais d'installation
+automatique — chaque extension a son propre gating documenté dans `EXTENSIONS.md`.
+
 ## Ce que cette skill garantit (hérité d'`apply.js`, ne pas re-décider au cas par cas)
 
 - `SESSION.md` n'est jamais touché s'il existe déjà.

@@ -179,7 +179,8 @@
       "Read(~/.kube/**)",
       "Read(~/.gnupg/**)",
       "Read(~/.config/gh/**)",
-      "Read(~/.docker/config.json)"
+      "Read(~/.docker/config.json)",
+      "Read(~/.agent-reach/**)"
     ]
   }
 }
